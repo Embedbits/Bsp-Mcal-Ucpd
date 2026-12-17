@@ -14,7 +14,20 @@ This README is the landing page and the **specification of the interface** (mast
 own README with everything that is specific to the family: the instances of the device, their settings and the status of
 the implementation.
 
-> **Status: design.** No implementation exists yet, the interface below is a proposal. Stories and branches follow.
+> **Status: STM32H5 implemented** (branch `Dev/STM32H5`). Unit tests run on all 12 STM32H5 lines, the integration tests are
+> compiled for H533 / H563 / H503 and were not run on hardware yet. The attach / detach, the PD message exchange on a real line,
+> the hard reset and the FRS are **not verified on hardware** (they need a Type-C partner, those integration tests are ignored).
+>
+> Deviations from the proposal below (STM32H5):
+> - `Ucpd_Set_DeadBatteryInactive` returns `UCPD_REQUEST_ERROR`: the Pwr module has no function for `PWR_UCPDR.UCPD_DBDIS`
+>   and the register of another peripheral is not accessed. `Rcc_Init` already sets the bit at every start.
+> - The software trimming of Rp / Rd (`UCPD_CFG3`, RM0481 62.5.5) is not implemented, the hardware trimming stays active.
+> - The kernel clock is the HSI after its divider (`Rcc_Get_OscDiv`); `Rcc_Get_PeriphClk( RCC_PERIPH_UCPD1 )` reports APB1.
+> - The PD clock is derived by the module (no field in the configuration); the DRP periods are counted in `Ucpd_Task` calls.
+> - The retry timeout is not a transmit result (it belongs to the protocol layer); the results are sent, discarded, aborted by a
+>   hard reset, hard reset sent and hard reset discarded. The debug and the extension ordered sets are not supported.
+> - Added to the interface: `Ucpd_Get_Role`, `Ucpd_Get_RpValue`, `Ucpd_InitFrsTxGpio`. The CC1 / CC2 and dead battery pins are
+>   dedicated analog pins, only `UCPD1_FRSTX` is a pin enumeration.
 
 ---
 
@@ -77,7 +90,7 @@ master.
 
 | Family | Branch | Interface | Status |
 |---|---|---|---|
-| STM32H5 | `Dev/STM32H5` | `UCPD1` on all lines except STM32H503: USB Type-C 2.4, USB PD 2.0 / 3.2 (PPS), Rp (all values) and Rd, dead-battery Rd, BMC and 4b5b, CRC, ordered sets, FRS Rx, operation in Stop mode, DMA | planned (first) |
+| STM32H5 | `Dev/STM32H5` | `UCPD1` on all lines except STM32H503: USB Type-C 2.4, USB PD 2.0 / 3.2 (PPS), Rp (all values) and Rd, dead-battery Rd, BMC and 4b5b, CRC, ordered sets, FRS Rx, operation in Stop mode, DMA | implemented, unit tests on 12 lines, integration tests compiled, not run on hardware |
 | STM32U5 | `Dev/STM32U5` | `UCPD1` | planned |
 | STM32G4, STM32L4 | `Dev/STM32G4`, `Dev/STM32L4` | `UCPD1` on the lines that have it | planned |
 | STM32H7 | `Dev/STM32H7` | device dependent | planned |
